@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Sarah 🖤</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:wght@300;400&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+  --black:    #07050A;
+  --deep:     #100C14;
+  --burgundy: #4A1525;
+  --wine:     #7A2240;
+  --blush:    #C97B8A;
+  --petal:    #E2B4BC;
+  --cream:    #F5EAE8;
+  --text:     #F0E4E8;
+  --muted:    rgba(240,228,232,0.48);
+}
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: var(--black);
+  font-family: 'DM Sans', sans-serif;
+  color: var(--text);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* grain */
+body::after {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ── SCENE ── */
+#scene {
+  position: fixed; inset: 0;
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+  perspective: 2400px;
+  perspective-origin: center center;
+}
+
+/* ── BOOK ── */
+#book {
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
+  transform-style: preserve-3d;
+}
+
+/* ── STATIC BACK STACK (gives book thickness) ── */
+#book-shadow {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, #1A0F18, #2D1528, #1A0F18);
+  border-radius: 0;
+  box-shadow: none;
+  z-index: 0;
+}
+
+/* ── PAGE ── */
+.page {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  border-radius: 0;
+  will-change: transform;
+  cursor: grab;
+}
+.page:active { cursor: grabbing; }
+
+.page-front,
+.page-back {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+}
+
+.page-front {
+  border-radius: 0;
+  transform: rotateY(0deg);
+  box-shadow: inset -8px 0 20px rgba(0,0,0,0.3);
+}
+
+.page-back {
+  border-radius: 0;
+  transform: rotateY(180deg);
+  box-shadow: inset 8px 0 20px rgba(0,0,0,0.25);
+}
+
+/* right-edge fold shadow while dragging */
+.page-front::after {
+  content: '';
+  position: absolute;
+  right: 0; top: 0; bottom: 0;
+  width: 0;
+  background: linear-gradient(270deg, rgba(0,0,0,0.4), transparent);
+  pointer-events: none;
+  transition: width 0.1s;
+}
+.page.dragging .page-front::after { width: 28px; }
+
+/* left-spine gradient */
+.page-front::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 24px;
+  background: linear-gradient(90deg, rgba(0,0,0,0.35), transparent);
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* ── PAGE BACKGROUNDS ── */
+.pg-cover  .page-front  { background: linear-gradient(135deg, #1A0F18 0%, #2D1528 50%, #1A0F18 100%); }
+.pg-1      .page-front  { background: linear-gradient(155deg, #120D14 0%, #1E1020 100%); }
+.pg-2      .page-back   { background: linear-gradient(155deg, #1A0E18 0%, #120D14 100%); }
+.pg-2      .page-front  { background: linear-gradient(155deg, #100C12 0%, #1C1018 100%); }
+.pg-3      .page-back   { background: linear-gradient(155deg, #180E16 0%, #100C12 100%); }
+.pg-3      .page-front  { background: linear-gradient(155deg, #1A0F18 0%, #120D14 100%); }
+.pg-4      .page-back   { background: linear-gradient(155deg, #120D14 0%, #1A0F18 100%); }
+.pg-4      .page-front  { background: linear-gradient(155deg, #0F0B12 0%, #1C1020 100%); }
+.pg-last   .page-back   { background: linear-gradient(155deg, #1C1020 0%, #0F0B12 100%); }
+.pg-last   .page-front  { background: linear-gradient(135deg, #1A0F18 0%, #2D1528 50%, #1A0F18 100%); }
+
+/* ── CONTENT ── */
+.page-content {
+  position: absolute;
+  inset: 0;
+  padding: clamp(28px, 5vw, 52px) clamp(24px, 5vw, 52px) clamp(36px, 5vw, 52px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* ── COVER ── */
+.cover-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  text-align: center;
+}
+
+.cover-ornament {
+  font-size: clamp(1rem, 2.5vw, 1.5rem);
+  letter-spacing: 0.5em;
+  color: rgba(201,123,138,0.4);
+  margin-bottom: 16px;
+}
+
+.cover-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(3.8rem, 11vw, 7.5rem);
+  font-weight: 300;
+  font-style: italic;
+  background: linear-gradient(160deg, var(--cream) 0%, var(--petal) 40%, var(--blush) 70%, var(--wine) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.cover-divider {
+  width: 70px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--wine), transparent);
+  margin: 18px auto;
+}
+
+.cover-sub {
+  font-size: clamp(0.58rem, 1.5vw, 0.7rem);
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.cover-swipe-hint {
+  position: absolute;
+  bottom: clamp(16px, 3vh, 28px);
+  right: clamp(16px, 3vw, 28px);
+  font-size: 0.62rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(201,123,138,0.45);
+  animation: hintPulse 2.5s ease-in-out infinite;
+}
+@keyframes hintPulse {
+  0%,100% { opacity:0.4; transform: translateX(0); }
+  50%      { opacity:0.9; transform: translateX(4px); }
+}
+
+/* ── FLORAL SVG ── */
+.floral-corner {
+  position: absolute;
+  pointer-events: none;
+  opacity: 0.13;
+}
+
+/* ── CHAPTER TAG ── */
+.ch-tag {
+  font-size: clamp(0.55rem, 1.3vw, 0.65rem);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--blush);
+  margin-bottom: clamp(10px, 2vh, 18px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ch-tag::after {
+  content: '';
+  display: block;
+  height: 1px;
+  width: 40px;
+  background: linear-gradient(90deg, var(--wine), transparent);
+}
+
+/* ── HEADINGS ── */
+.ch-heading {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(1.5rem, 3.8vw, 3rem);
+  font-weight: 300;
+  font-style: italic;
+  line-height: 1.2;
+  color: var(--text);
+  margin-bottom: clamp(10px, 2vh, 20px);
+}
+.ch-heading em {
+  font-style: normal;
+  background: linear-gradient(90deg, var(--petal), var(--blush));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ── BODY ── */
+.ch-body {
+  font-size: clamp(0.8rem, 1.7vw, 0.95rem);
+  line-height: 1.9;
+  color: var(--muted);
+  font-weight: 300;
+}
+.ch-body + .ch-body { margin-top: clamp(8px, 1.5vh, 14px); }
+
+/* ── PULL QUOTE ── */
+.pull-quote {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(1rem, 2.4vw, 1.5rem);
+  font-style: italic;
+  font-weight: 300;
+  color: rgba(226,180,188,0.7);
+  border-left: 1.5px solid var(--wine);
+  padding: 6px 0 6px 18px;
+  margin: clamp(10px, 2vh, 18px) 0;
+  line-height: 1.55;
+}
+.pull-quote strong {
+  font-style: normal;
+  color: var(--petal);
+  font-weight: 400;
+}
+
+/* ── MEMORY PILLS ── */
+.memory-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: clamp(10px, 2vh, 16px);
+}
+.memory-pill {
+  background: rgba(122,34,64,0.2);
+  border: 1px solid rgba(201,123,138,0.18);
+  border-radius: 50px;
+  padding: 5px 12px;
+  font-size: clamp(0.68rem, 1.4vw, 0.78rem);
+  color: var(--petal);
+}
+
+/* page numbers */
+.page-num {
+  position: absolute;
+  bottom: clamp(12px, 2vh, 20px);
+  font-size: 0.6rem;
+  letter-spacing: 0.18em;
+  color: var(--muted);
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  z-index: 2;
+}
+.page-num.r { right: clamp(16px, 3vw, 28px); }
+.page-num.l { left:  clamp(16px, 3vw, 28px); }
+
+/* ── BACK COVER ── */
+.back-cover {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  text-align: center;
+}
+.back-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(2.5rem, 8vw, 5.5rem);
+  font-weight: 300;
+  font-style: italic;
+  background: linear-gradient(135deg, var(--cream), var(--petal), var(--blush));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 14px;
+}
+.back-divider {
+  width: 50px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--wine), transparent);
+  margin: 0 auto 14px;
+}
+.back-msg {
+  font-size: clamp(0.8rem, 1.8vw, 0.93rem);
+  color: var(--muted);
+  line-height: 1.9;
+}
+
+/* ── NAV ARROWS ── */
+.nav-btn {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 38px; height: 38px;
+  background: rgba(7,5,10,0.6);
+  border: 1px solid rgba(201,123,138,0.2);
+  color: var(--blush);
+  border-radius: 50%;
+  font-size: 1.1rem;
+  cursor: pointer;
+  z-index: 1000;
+  transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center;
+  backdrop-filter: blur(6px);
+}
+.nav-btn:hover { border-color: rgba(201,123,138,0.5); background: rgba(201,123,138,0.08); }
+.nav-btn.hidden { opacity:0; pointer-events:none; }
+#nav-prev { left: clamp(6px, 2vw, 16px); }
+#nav-next { right: clamp(6px, 2vw, 16px); }
+
+/* ── DOTS ── */
+#dots {
+  position: fixed;
+  bottom: clamp(12px, 3vh, 22px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  z-index: 1000;
+}
+.dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: rgba(201,123,138,0.22);
+  cursor: pointer;
+  transition: all 0.3s;
+}
+.dot.on {
+  background: var(--blush);
+  transform: scale(1.5);
+}
+
+/* ── MOBILE OPTIMIZATIONS ── */
+@media (max-width: 480px) {
+  html, body {
+    height: 100dvh;
+  }
+
+  /* Scene fills entire screen, book fills scene */
+  #scene {
+    padding: 0;
+    align-items: stretch;
+    justify-content: stretch;
+    perspective: none; /* flat on mobile for edge-to-edge */
+  }
+
+  /* Book stretches edge to edge, full height */
+  #book {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+  }
+
+  /* Remove book shadow / 3D thickness effect — not needed full screen */
+  #book-shadow {
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  /* Pages fill entire screen, no rounded corners */
+  .page,
+  .page-front,
+  .page-back {
+    border-radius: 0 !important;
+  }
+
+  /* Remove spine shadow — doesn't make sense edge-to-edge */
+  .page-front::before { display: none; }
+
+  /* Generous padding inside full-screen pages */
+  .page-content {
+    padding: 52px 28px 80px;
+    justify-content: center;
+  }
+
+  /* Hide nav arrows — swipe is the only gesture needed */
+  .nav-btn { display: none; }
+
+  /* Dots float above bottom safe area */
+  #dots {
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    gap: 10px;
+  }
+  .dot { width: 7px; height: 7px; }
+
+  /* Headings */
+  .ch-heading {
+    font-size: clamp(1.5rem, 6.5vw, 2.2rem);
+    line-height: 1.25;
+    margin-bottom: 12px;
+  }
+
+  /* Body text */
+  .ch-body {
+    font-size: clamp(0.82rem, 3.4vw, 0.95rem);
+    line-height: 1.8;
+  }
+
+  .pull-quote {
+    font-size: clamp(0.95rem, 4vw, 1.2rem);
+    padding: 5px 0 5px 14px;
+    margin: 12px 0;
+  }
+
+  /* Memory pills */
+  .memory-row { gap: 6px; margin-top: 12px; }
+  .memory-pill {
+    font-size: clamp(0.68rem, 2.9vw, 0.78rem);
+    padding: 5px 12px;
+  }
+
+  /* Cover */
+  .cover-name {
+    font-size: clamp(4rem, 18vw, 6rem);
+  }
+  .cover-swipe-hint {
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    right: 20px;
+  }
+
+  /* Scale down floral corners */
+  .floral-corner {
+    width: 100px !important;
+    height: 100px !important;
+    opacity: 0.09;
+  }
+
+  /* Page numbers */
+  .page-num.r { right: 20px; }
+  .page-num.l { left: 20px; }
+}
+
+/* Extra small phones (SE etc.) */
+@media (max-width: 375px) {
+  .ch-heading { font-size: clamp(1.25rem, 6vw, 1.75rem); }
+  .ch-body { font-size: 0.8rem; line-height: 1.7; }
+  .page-content { padding: 44px 22px 72px; }
+}
+</style>
+</head>
+<body>
+
+<div id="scene">
+  <div id="book">
+    <div id="book-shadow"></div>
+
+    <!-- COVER -->
+    <div class="page pg-cover" id="p0">
+      <div class="page-front">
+        <!-- top-left floral -->
+        <svg class="floral-corner" style="top:-8px;left:-8px;width:140px;height:140px;" viewBox="0 0 140 140">
+          <g fill="none" stroke="#C97B8A" stroke-width="0.7">
+            <circle cx="18" cy="18" r="28"/><circle cx="18" cy="18" r="18"/><circle cx="18" cy="18" r="8"/>
+            <line x1="18" y1="0" x2="18" y2="46"/>
+            <line x1="0"  y1="18" x2="46" y2="18"/>
+            <line x1="4"  y1="4"  x2="36" y2="36"/>
+            <line x1="32" y1="4"  x2="4"  y2="32"/>
+            <circle cx="18" cy="18" r="3.5" fill="#C97B8A" opacity="0.35"/>
+            <ellipse cx="18" cy="4"  rx="3.5" ry="6" stroke-width="0.6"/>
+            <ellipse cx="32" cy="18" rx="6"   ry="3.5" stroke-width="0.6"/>
+          </g>
+        </svg>
+        <!-- bottom-right floral -->
+        <svg class="floral-corner" style="bottom:-8px;right:-8px;width:140px;height:140px;transform:rotate(180deg);" viewBox="0 0 140 140">
+          <g fill="none" stroke="#C97B8A" stroke-width="0.7">
+            <circle cx="18" cy="18" r="28"/><circle cx="18" cy="18" r="18"/><circle cx="18" cy="18" r="8"/>
+            <line x1="18" y1="0" x2="18" y2="46"/>
+            <line x1="0"  y1="18" x2="46" y2="18"/>
+            <line x1="4"  y1="4"  x2="36" y2="36"/>
+            <line x1="32" y1="4"  x2="4"  y2="32"/>
+            <circle cx="18" cy="18" r="3.5" fill="#C97B8A" opacity="0.35"/>
+          </g>
+        </svg>
+        <div class="page-content">
+          <div class="cover-inner">
+            <div class="cover-ornament">✦ &nbsp; ✦ &nbsp; ✦</div>
+            <div class="cover-name">Sarah</div>
+            <div class="cover-divider"></div>
+            <div class="cover-sub">six years &nbsp;·&nbsp; a friendship like no other</div>
+          </div>
+        </div>
+        <div class="cover-swipe-hint">swipe to open →</div>
+      </div>
+      <div class="page-back"></div>
+    </div>
+
+    <!-- PAGE 1 -->
+    <div class="page pg-1" id="p1">
+      <div class="page-front">
+        <div class="page-content">
+          <div class="ch-tag">chapter one</div>
+          <h2 class="ch-heading">you have been one of the most<br>important people in my life.<br><em>and I mean that.</em></h2>
+          <p class="ch-body">Six years. Through the worst of it and the best of it. The kind of friend who just stays not because it was always easy, but because that is just who you are. I am genuinely glad you are part of my life, Sarah. Even when your dumbass does something stupid, which is, let's be honest, quite often.</p>
+          <div class="memory-row">
+            <div class="memory-pill">📞 every vent call</div>
+            <div class="memory-pill">💔 every breakup</div>
+            <div class="memory-pill">⚽ the football court</div>
+            <div class="memory-pill">🖤 six years</div>
+          </div>
+        </div>
+        <span class="page-num r">1</span>
+      </div>
+      <div class="page-back"></div>
+    </div>
+
+    <!-- PAGE 2 -->
+    <div class="page pg-2" id="p2">
+      <div class="page-front">
+        <div class="page-content">
+          <div class="ch-tag">chapter two</div>
+          <h2 class="ch-heading">kind. sweet. caring.<br>and <em>absolutely chaotic.</em></h2>
+          <p class="ch-body">You are one of the most genuinely kind people I know. You show up. You care in a way that is quiet and real. You make everyone around you feel okay without ever making it a big thing.</p>
+          <p class="ch-body">And then in the same breath you go and attract every red flag in a ten mile radius. I genuinely cannot explain it. Please, Sarah. I am begging you. Stop that.</p>
+          <div class="pull-quote">everything else about you though —<br><strong>keep all of that. it is a very good blend.</strong></div>
+        </div>
+        <span class="page-num r">2</span>
+      </div>
+      <div class="page-back">
+        <div class="page-content">
+          <div class="ch-tag">chapter three</div>
+          <h2 class="ch-heading">we barely text now.<br>we just <em>call.</em></h2>
+          <p class="ch-body">And honestly? That is better. No typing, no seen at 3am. Just your voice and mine. If I go a day without talking to you, lowkey the day feels incomplete. That is not something I say about many people.</p>
+          <p class="ch-body">You were there for every single breakup. I know that is a lot. Thank you. Genuinely, from the bottom of my heart. I know it sounds stupid to thank you for that but I mean it more than you know.</p>
+        </div>
+        <span class="page-num l">3</span>
+      </div>
+    </div>
+
+    <!-- PAGE 3 -->
+    <div class="page pg-3" id="p3">
+      <div class="page-front">
+        <div class="page-content">
+          <div class="ch-tag">chapter four</div>
+          <h2 class="ch-heading">those days at the<br>football court —<br><em>I miss those.</em></h2>
+          <p class="ch-body">You would just come. No big reason. Just show up. I did not say it then the way I should have but I think about those days more than you would expect.</p>
+          <p class="ch-body">And even that year when things went quiet when we were not really us for a while — we still found our way back. That says everything about what this friendship actually is.</p>
+          <div class="pull-quote"><strong>some people just belong in your life.</strong><br>you are one of those people.</div>
+        </div>
+        <span class="page-num r">4</span>
+      </div>
+      <div class="page-back">
+        <div class="page-content">
+          <div class="ch-tag">chapter five</div>
+          <h2 class="ch-heading">you are the one person<br>jisne mera dil<br><em>nahi dukhaya.</em></h2>
+          <p class="ch-body">And I do not think you understand how rare that is. In a life full of people who have come and gone and left something behind you are the one who never did any of that. You just stayed. You just cared.</p>
+          <p class="ch-body">Aur uske liye mein aap ka shukar guzar hu. Genuinely. From everything I have.</p>
+        </div>
+        <span class="page-num l">5</span>
+      </div>
+    </div>
+
+    <!-- PAGE 4 -->
+    <div class="page pg-4" id="p4">
+      <div class="page-front">
+        <div class="page-content">
+          <div class="ch-tag">chapter six</div>
+          <h2 class="ch-heading">I love you yaar.<br><em>genuinely.</em></h2>
+          <p class="ch-body">I could keep yapping forever but I do not want to bore you. So I will keep it simple you are more than I could ever ask for in a person.</p>
+          <div class="pull-quote"><strong>tang aa gaya hu mein.</strong><br>come back to UAE already.<br>it has been five years. aajao wapis.</div>
+          <p class="ch-body">I miss you. And I mean that, all of it, every word of it. 🖤</p>
+        </div>
+        <span class="page-num r">6</span>
+      </div>
+      <div class="page-back"></div>
+    </div>
+
+    <!-- BACK COVER -->
+    <div class="page pg-last" id="p5">
+      <div class="page-front">
+        <div class="page-content">
+          <div class="back-cover">
+            <svg width="52" height="52" viewBox="0 0 52 52" style="margin-bottom:14px;opacity:0.35;">
+              <g fill="none" stroke="#C97B8A" stroke-width="0.7">
+                <circle cx="26" cy="26" r="22"/><circle cx="26" cy="26" r="13"/><circle cx="26" cy="26" r="4"/>
+                <line x1="26" y1="4"  x2="26" y2="48"/>
+                <line x1="4"  y1="26" x2="48" y2="26"/>
+                <line x1="10" y1="10" x2="42" y2="42"/>
+                <line x1="42" y1="10" x2="10" y2="42"/>
+              </g>
+            </svg>
+            <div class="back-name">Sarah.</div>
+            <div class="back-divider"></div>
+            <p class="back-msg">
+              six years down.<br>a lifetime more to go.<br><br>
+              always your friend, no matter what. 🖤
+            </p>
+          </div>
+        </div>
+      </div>
+      <div class="page-back"></div>
+    </div>
+
+  </div><!-- /book -->
+</div><!-- /scene -->
+
+<!-- NAV -->
+<button class="nav-btn hidden" id="nav-prev" onclick="snap(-1)">‹</button>
+<button class="nav-btn" id="nav-next" onclick="snap(1)">›</button>
+
+<!-- DOTS -->
+<div id="dots"></div>
+
+<script>
+// ─────────────────────────────────────────────
+//  DETECT MOBILE
+// ─────────────────────────────────────────────
+const isMobile = () => window.innerWidth <= 480;
+
+// ═══════════════════════════════════════════════════════════
+//  MOBILE: HORIZONTAL SWIPE (story-style)
+// ═══════════════════════════════════════════════════════════
+
+function initMobile() {
+  // Collect all slides in reading order:
+  // Each .page has a .page-front; pages with two content sides also have .page-back with content
+  // Order: p0-front, p1-front, p2-front, p2-back, p3-front, p3-back, p4-front, p4-back(?), p5-front
+  const slideOrder = [];
+  document.querySelectorAll('.page').forEach(page => {
+    const front = page.querySelector('.page-front');
+    const back  = page.querySelector('.page-back');
+    if (front) slideOrder.push(front);
+    // only include backs that have actual content (page-content inside)
+    if (back && back.querySelector('.page-content')) slideOrder.push(back);
+  });
+
+  const total = slideOrder.length;
+  let current = 0;
+  let animating = false;
+
+  // ── BUILD SWIPE CONTAINER ──
+  // Hide the original book structure and replace with a flat swipe view
+  const book = document.getElementById('book');
+  const scene = document.getElementById('scene');
+
+  // Create swipe wrapper
+  const swiper = document.createElement('div');
+  swiper.id = 'mobile-swiper';
+  swiper.style.cssText = `
+    position: fixed; inset: 0;
+    width: 100vw; height: 100dvh;
+    overflow: hidden;
+    touch-action: pan-y;
+  `;
+
+  // Create track
+  const track = document.createElement('div');
+  track.id = 'mobile-track';
+  track.style.cssText = `
+    display: flex;
+    width: ${total * 100}vw;
+    height: 100%;
+    transition: transform 0.38s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    will-change: transform;
+  `;
+
+  // Clone each slide face into a fullscreen card
+  slideOrder.forEach((face, i) => {
+    const card = document.createElement('div');
+    card.style.cssText = `
+      width: 100vw;
+      height: 100dvh;
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+    `;
+    // Copy the background from the face
+    const computedBg = window.getComputedStyle(face).background;
+    card.style.background = computedBg || '#100C14';
+
+    // Clone inner content
+    card.innerHTML = face.innerHTML;
+
+    // Fix backface-visibility issue — content is now direct, not flipped
+    card.querySelectorAll('*').forEach(el => {
+      el.style.backfaceVisibility = 'visible';
+      el.style.webkitBackfaceVisibility = 'visible';
+      el.style.transform = '';
+    });
+
+    track.appendChild(card);
+  });
+
+  swiper.appendChild(track);
+
+  // ── DOTS ──
+  const dotsWrap = document.getElementById('dots');
+  dotsWrap.innerHTML = '';
+  for (let i = 0; i < total; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === 0 ? ' on' : '');
+    dotsWrap.appendChild(d);
+  }
+
+  function updateDots() {
+    document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('on', i === current));
+  }
+
+  function goTo(idx) {
+    if (animating || idx === current) return;
+    animating = true;
+    current = Math.max(0, Math.min(total - 1, idx));
+    track.style.transition = 'transform 0.38s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+    track.style.transform = `translateX(${-current * 100}vw)`;
+    updateDots();
+    setTimeout(() => { animating = false; }, 400);
+  }
+
+  // ── TOUCH / DRAG ──
+  let startX = 0, startY = 0, dragDx = 0;
+  let isDragging = false, isHorizontal = null;
+
+  swiper.addEventListener('touchstart', e => {
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    dragDx = 0;
+    isDragging = true;
+    isHorizontal = null;
+    track.style.transition = 'none';
+  }, { passive: true });
+
+  swiper.addEventListener('touchmove', e => {
+    if (!isDragging) return;
+    const dx = e.touches[0].clientX - startX;
+    const dy = e.touches[0].clientY - startY;
+
+    // Determine axis lock on first significant move
+    if (isHorizontal === null && (Math.abs(dx) > 5 || Math.abs(dy) > 5)) {
+      isHorizontal = Math.abs(dx) > Math.abs(dy);
+    }
+    if (!isHorizontal) return; // let vertical scroll pass through
+
+    e.preventDefault();
+    dragDx = dx;
+
+    // Resist at edges
+    let offset = -current * window.innerWidth + dx;
+    if ((current === 0 && dx > 0) || (current === total - 1 && dx < 0)) {
+      offset = -current * window.innerWidth + dx * 0.18; // rubber band
+    }
+    track.style.transform = `translateX(${offset}px)`;
+  }, { passive: false });
+
+  swiper.addEventListener('touchend', () => {
+    if (!isDragging || !isHorizontal) { isDragging = false; return; }
+    isDragging = false;
+    const threshold = window.innerWidth * 0.22; // 22% of screen width
+    const velocity  = Math.abs(dragDx);
+
+    if (dragDx < -threshold || (dragDx < -30 && velocity > 60)) {
+      goTo(current + 1);
+    } else if (dragDx > threshold || (dragDx > 30 && velocity > 60)) {
+      goTo(current - 1);
+    } else {
+      // snap back
+      track.style.transition = 'transform 0.28s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+      track.style.transform = `translateX(${-current * 100}vw)`;
+    }
+  }, { passive: true });
+
+  // keyboard support
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') goTo(current + 1);
+    if (e.key === 'ArrowLeft')  goTo(current - 1);
+  });
+
+  // Hide original book + scene, show swiper
+  scene.style.display = 'none';
+  document.getElementById('nav-prev').style.display = 'none';
+  document.getElementById('nav-next').style.display = 'none';
+  document.body.appendChild(swiper);
+  updateDots();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  DESKTOP: 3D PAGE FLIP (original)
+// ═══════════════════════════════════════════════════════════
+
+function initDesktop() {
+  const pages = Array.from(document.querySelectorAll('.page'));
+  const N = pages.length;
+  let current = 0;
+  let dragging = false;
+  let startX = 0;
+  let lastAngle = 0;
+  let targetPage = null;
+
+  function applyZIndices() {
+    pages.forEach((p, i) => {
+      p.style.zIndex = i < current ? i + 1 : N - i + current;
+    });
+  }
+
+  const dotsWrap = document.getElementById('dots');
+  for (let i = 0; i < N; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === 0 ? ' on' : '');
+    d.onclick = () => goTo(i);
+    dotsWrap.appendChild(d);
+  }
+
+  function updateUI() {
+    document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('on', i === current));
+    document.getElementById('nav-prev').classList.toggle('hidden', current === 0);
+    document.getElementById('nav-next').classList.toggle('hidden', current === N - 1);
+  }
+
+  let animating = false;
+
+  function snap(dir) {
+    if (animating) return;
+    const target = current + dir;
+    if (target < 0 || target >= N) return;
+    goTo(target);
+  }
+  window.snap = snap;
+
+  function goTo(target) {
+    if (animating || target === current) return;
+    animating = true;
+    const forward = target > current;
+    if (forward) {
+      for (let i = current; i < target; i++) {
+        const pg = pages[i];
+        const delay = (i - current) * 70;
+        setTimeout(() => {
+          pg.style.transition = 'transform 0.75s cubic-bezier(0.645,0.045,0.355,1)';
+          pg.style.transform  = 'rotateY(-180deg)';
+        }, delay);
+      }
+    } else {
+      for (let i = current - 1; i >= target; i--) {
+        const pg = pages[i];
+        const delay = (current - 1 - i) * 70;
+        setTimeout(() => {
+          pg.style.zIndex = N - i + current + 10;
+          pg.style.transition = 'transform 0.75s cubic-bezier(0.645,0.045,0.355,1)';
+          pg.style.transform  = 'rotateY(0deg)';
+        }, delay);
+      }
+    }
+    const steps = Math.abs(target - current);
+    setTimeout(() => {
+      current = target;
+      applyZIndices();
+      updateUI();
+      animating = false;
+    }, 800 + steps * 70);
+  }
+
+  function getClientX(e) { return e.touches ? e.touches[0].clientX : e.clientX; }
+
+  function onStart(e) {
+    if (animating) return;
+    startX = getClientX(e);
+    dragging = true;
+    targetPage = null;
+  }
+
+  function onMove(e) {
+    if (!dragging) return;
+    e.preventDefault();
+    const dx = getClientX(e) - startX;
+    if (!targetPage) {
+      if (dx < -8 && current < N - 1) {
+        targetPage = { page: pages[current], dir: 'forward' };
+        targetPage.page.classList.add('dragging');
+        targetPage.page.style.transition = 'none';
+      } else if (dx > 8 && current > 0) {
+        targetPage = { page: pages[current - 1], dir: 'backward' };
+        targetPage.page.classList.add('dragging');
+        targetPage.page.style.transition = 'none';
+        targetPage.page.style.zIndex = 9000;
+      } else return;
+    }
+    const { page, dir } = targetPage;
+    const bookW = document.getElementById('book').offsetWidth;
+    if (dir === 'forward') {
+      const angle = -Math.max(0, Math.min(1, -dx / bookW)) * 180;
+      page.style.transform = `rotateY(${angle}deg)`;
+      lastAngle = angle;
+    } else {
+      const angle = -180 + Math.max(0, Math.min(1, dx / bookW)) * 180;
+      page.style.transform = `rotateY(${angle}deg)`;
+      lastAngle = angle;
+    }
+  }
+
+  function onEnd(e) {
+    if (!dragging || !targetPage) { dragging = false; return; }
+    dragging = false;
+    const { page, dir } = targetPage;
+    page.classList.remove('dragging');
+    targetPage = null;
+    if (dir === 'forward') {
+      if (lastAngle <= -90) {
+        page.style.transition = 'transform 0.5s cubic-bezier(0.645,0.045,0.355,1)';
+        page.style.transform  = 'rotateY(-180deg)';
+        animating = true;
+        setTimeout(() => { current++; applyZIndices(); updateUI(); animating = false; }, 520);
+      } else {
+        page.style.transition = 'transform 0.4s cubic-bezier(0.645,0.045,0.355,1)';
+        page.style.transform  = 'rotateY(0deg)';
+      }
+    } else {
+      if (lastAngle >= -90) {
+        page.style.transition = 'transform 0.5s cubic-bezier(0.645,0.045,0.355,1)';
+        page.style.transform  = 'rotateY(0deg)';
+        animating = true;
+        setTimeout(() => { current--; applyZIndices(); updateUI(); animating = false; }, 520);
+      } else {
+        page.style.transition = 'transform 0.4s cubic-bezier(0.645,0.045,0.355,1)';
+        page.style.transform  = 'rotateY(-180deg)';
+        applyZIndices();
+      }
+    }
+    lastAngle = 0;
+  }
+
+  const scene = document.getElementById('scene');
+  scene.addEventListener('mousedown',  onStart);
+  scene.addEventListener('mousemove',  onMove);
+  scene.addEventListener('mouseup',    onEnd);
+  scene.addEventListener('mouseleave', onEnd);
+  scene.addEventListener('touchstart', onStart, { passive: true });
+  scene.addEventListener('touchmove',  onMove,  { passive: false });
+  scene.addEventListener('touchend',   onEnd,   { passive: true });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') snap(1);
+    if (e.key === 'ArrowLeft')  snap(-1);
+  });
+
+  applyZIndices();
+  updateUI();
+}
+
+// ─────────────────────────────────────────────
+//  INIT — pick mode based on screen width
+// ─────────────────────────────────────────────
+if (isMobile()) {
+  initMobile();
+} else {
+  initDesktop();
+}
+</script>
+</body>
+</html>
